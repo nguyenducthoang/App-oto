@@ -3,10 +3,15 @@ package com.carplay.ototube.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.widget.Button
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -23,6 +28,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: VideoAdapter
     private lateinit var historyStore: HistoryStore
+    private lateinit var navButtons: List<Button>
 
     private val requestMicPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -51,9 +57,28 @@ class MainActivity : AppCompatActivity() {
 
         historyStore = HistoryStore(this)
         adapter = VideoAdapter { item -> openPlayer(item) }
+        navButtons = listOf(
+            binding.navHome,
+            binding.navMusic,
+            binding.navNews,
+            binding.navPodcast,
+            binding.navHistory
+        )
 
         binding.rvVideos.layoutManager = GridLayoutManager(this, 3)
         binding.rvVideos.adapter = adapter
+
+        binding.etSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                binding.btnClear.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        binding.btnClear.setOnClickListener {
+            binding.etSearch.setText("")
+        }
 
         binding.btnSearch.setOnClickListener {
             val q = binding.etSearch.text?.toString()?.trim().orEmpty()
@@ -78,17 +103,45 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.chipMusic.setOnClickListener { performSearch("nhạc trẻ việt nam remix lái xe") }
-        binding.chipNews.setOnClickListener { performSearch("tin tức thời sự việt nam mới nhất") }
-        binding.chipPodcast.setOnClickListener { performSearch("podcast radio thư giãn lái xe") }
-        binding.chipHistory.setOnClickListener { showHistory() }
+        binding.navHome.setOnClickListener {
+            selectNav(binding.navHome)
+            performSearch("nhạc việt nam mới nhất thịnh hành")
+        }
+        binding.navMusic.setOnClickListener {
+            selectNav(binding.navMusic)
+            performSearch("nhạc lái xe remix chill việt nam")
+        }
+        binding.navNews.setOnClickListener {
+            selectNav(binding.navNews)
+            performSearch("tin tức thời sự việt nam mới nhất")
+        }
+        binding.navPodcast.setOnClickListener {
+            selectNav(binding.navPodcast)
+            performSearch("podcast radio thư giãn lái xe")
+        }
+        binding.navHistory.setOnClickListener {
+            selectNav(binding.navHistory)
+            showHistory()
+        }
 
-        // Default landing content for car head unit
+        // Default landing content
         val history = historyStore.getAll()
         if (history.isNotEmpty()) {
+            selectNav(binding.navHistory)
             showHistory()
         } else {
+            selectNav(binding.navHome)
             performSearch("nhạc lái xe hay nhất việt nam")
+        }
+    }
+
+    private fun selectNav(active: Button) {
+        navButtons.forEach { btn ->
+            val isActive = btn == active
+            btn.backgroundTintList = ColorStateList.valueOf(
+                Color.parseColor(if (isActive) "#2E2E2E" else "#161616")
+            )
+            btn.setTextColor(Color.parseColor(if (isActive) "#FFFFFF" else "#AAAAAA"))
         }
     }
 
